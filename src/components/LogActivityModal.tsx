@@ -253,7 +253,7 @@ export function LogActivityModal({ open, onClose, onLogged }: LogActivityModalPr
           ? ` Unlocked badge: ${res.data.newlyEarnedBadges.join(', ')}!`
           : '';
       onLogged(`Saved! +${res.data.ecoPointsAwarded} EcoPoints earned.${badgeNote}`);
-      void refreshUser().catch(() => {});
+      void refreshUser().catch(() => { });
       setNaturalText('');
       setPreview(null);
       onClose();
@@ -286,18 +286,16 @@ export function LogActivityModal({ open, onClose, onLogged }: LogActivityModalPr
           <button
             type="button"
             onClick={() => { setMode('ai'); setError(''); }}
-            className={`py-2 rounded-lg text-xs font-bold min-h-[40px] inline-flex items-center justify-center gap-1.5 ${
-              mode === 'ai' ? 'bg-white text-[#123D30] shadow-xs' : 'text-[#68776D]'
-            }`}
+            className={`py-2 rounded-lg text-xs font-bold min-h-[40px] inline-flex items-center justify-center gap-1.5 ${mode === 'ai' ? 'bg-white text-[#123D30] shadow-xs' : 'text-[#68776D]'
+              }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-[#25834D]" /> AI Natural Input
           </button>
           <button
             type="button"
             onClick={() => { setMode('manual'); setError(''); }}
-            className={`py-2 rounded-lg text-xs font-bold min-h-[40px] ${
-              mode === 'manual' ? 'bg-white text-[#123D30] shadow-xs' : 'text-[#68776D]'
-            }`}
+            className={`py-2 rounded-lg text-xs font-bold min-h-[40px] ${mode === 'manual' ? 'bg-white text-[#123D30] shadow-xs' : 'text-[#68776D]'
+              }`}
           >
             Quick Manual Log
           </button>
@@ -326,8 +324,8 @@ export function LogActivityModal({ open, onClose, onLogged }: LogActivityModalPr
                 {isDemoMode
                   ? 'Sign in with Gemini configured to use AI parsing (or use Quick Manual Log)'
                   : analyzing
-                  ? 'Analyzing with Gemini...'
-                  : 'Analyze with AI'}
+                    ? 'Analyzing with Gemini...'
+                    : 'Analyze with AI'}
               </button>
             </form>
 

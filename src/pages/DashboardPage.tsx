@@ -222,13 +222,17 @@ export function DashboardPage() {
     setError('');
     try {
       if (isSupabaseConfigured && supabase && user) {
-        const [{ data: actRows, error: actErr }, { data: streakRow }] = await Promise.all([
+        const [{ data: actRows, error: actErr }, { data: streakRow }, { count: badgesCountRaw }] = await Promise.all([
           supabase
             .from('activities')
             .select('*')
             .eq('user_id', user.id)
             .order('performed_at', { ascending: false }),
           supabase.from('streak_records').select('*').eq('user_id', user.id).maybeSingle(),
+          supabase
+            .from('user_achievements')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id),
         ]);
         if (actErr) throw new Error(actErr.message);
 
@@ -302,7 +306,7 @@ export function DashboardPage() {
             totalActivities: rows.length,
             streak,
             completedChallenges: 0,
-            badgesCount: 0,
+            badgesCount: Number(badgesCountRaw ?? 0),
           },
           recentActivities,
         });

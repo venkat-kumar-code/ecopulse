@@ -12,6 +12,7 @@ import {
 import { AchievementFanOut, type FanBadge } from '../components/nature/AchievementFanOut';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { syncAndLoadUserBadges } from '../lib/achievements';
 import { api, getApiErrorMessage } from '../services/api';
 
 interface EarnedBadge {
@@ -63,7 +64,14 @@ export function ProfileSettingsPage({ tab = 'profile' }: { tab?: 'profile' | 'se
       setNotifyDailyAction(user.notifyDailyAction);
       setNotifyWeeklyReport(user.notifyWeeklyReport);
     }
-    if (!isDemoMode && !isSupabaseConfigured) {
+    if (!isDemoMode && isSupabaseConfigured && user) {
+      syncAndLoadUserBadges(user.id)
+        .then(({ badges: synced }) => setBadges(synced))
+        .catch((err) => {
+          console.error('[profile] badge sync failed:', err);
+          setError(err instanceof Error ? err.message : 'Could not load earned badges.');
+        });
+    } else if (!isDemoMode && !isSupabaseConfigured) {
       api.get<EarnedBadge[]>('/users/me/badges').then((r) => setBadges(r.data)).catch(() => { });
     }
   }, [user, isDemoMode]);

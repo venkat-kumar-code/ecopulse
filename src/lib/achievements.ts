@@ -123,3 +123,4 @@ export async function syncAndLoadUserBadges(userId: string): Promise<{
 
   return { badges, newlyUnlocked };
 }
+
