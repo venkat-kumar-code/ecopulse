@@ -1,0 +1,270 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String                @id @default(cuid())
+  email              String                @unique
+  passwordHash       String
+  name               String
+  username           String?               @unique
+  avatarUrl          String?
+  country            String?
+  region             String?
+  city               String?
+  timezone           String                @default("UTC")
+  interests          String[]              @default([])
+  ecoPoints          Int                   @default(0)
+  isDemo             Boolean               @default(false)
+  publicProfile      Boolean               @default(true)
+  publicActivity     Boolean               @default(true)
+  notifyDailyAction  Boolean               @default(true)
+  notifyWeeklyReport Boolean               @default(true)
+  onboardingDone     Boolean               @default(false)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  activities         Activity[]
+  memberships        Membership[]
+  createdCommunities Community[]           @relation("CommunityCreator")
+  challenges         ChallengeParticipant[]
+  badges             UserBadge[]
+  pointTransactions  EcoPointTransaction[]
+  notifications      Notification[]
+  weeklyReports      WeeklyReport[]
+}
+
+model Community {
+  id          String         @id @default(cuid())
+  name        String
+  slug        String         @unique
+  description String         @default("")
+  country     String?
+  region      String?
+  city        String?
+  latitude    Float?
+  longitude   Float?
+  isPublic    Boolean        @default(true)
+  imageUrl    String?
+  isDemo      Boolean        @default(false)
+  creatorId   String
+  creator     User           @relation("CommunityCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  memberships Membership[]
+  activities  Activity[]
+  challenges  Challenge[]
+  reports     WeeklyReport[]
+
+  @@index([isPublic, country, city])
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String
+  communityId String
+  role        String    @default("member")
+  joinedAt    DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId])
+  @@index([communityId])
+}
+
+model Activity {
+  id           String                @id @default(cuid())
+  userId       String
+  communityId  String?
+  category     String
+  title        String
+  description  String                @default("")
+  quantity     Float
+  unit         String
+  baseline     String                @default("")
+  methodology  String                @default("factor-based")
+  status       String                @default("accepted")
+  isPublic     Boolean               @default(true)
+  isDemo       Boolean               @default(false)
+  performedAt  DateTime              @default(now())
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community    Community?            @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  impactRecord ImpactRecord?
+  sdgLinks     ActivitySDG[]
+  transactions EcoPointTransaction[]
+
+  @@index([userId, performedAt])
+  @@index([communityId, performedAt])
+  @@index([category])
+}
+
+model ImpactRecord {
+  id               String               @id @default(cuid())
+  activityId       String               @unique
+  factorId         String?
+  inputQuantity    Float
+  unit             String
+  factorValue      Float                @default(0)
+  factorUnit       String               @default("")
+  co2eKgSaved      Float                @default(0)
+  waterLitresSaved Float                @default(0)
+  wasteKgAvoided   Float                @default(0)
+  kwhSaved         Float                @default(0)
+  factorSource     String               @default("Unavailable")
+  factorVersion    String               @default("1.0")
+  assumptions      String               @default("")
+  isEstimate       Boolean              @default(true)
+  createdAt        DateTime             @default(now())
+  activity         Activity             @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  factor           EnvironmentalFactor? @relation(fields: [factorId], references: [id], onDelete: SetNull)
+}
+
+model EnvironmentalFactor {
+  id                 String         @id @default(cuid())
+  key                String         @unique
+  category           String
+  label              String
+  unit               String
+  baseline           String
+  co2eKgPerUnit      Float          @default(0)
+  waterLitresPerUnit Float          @default(0)
+  wasteKgPerUnit     Float          @default(0)
+  kwhPerUnit         Float          @default(0)
+  ecoPointsPerUnit   Int            @default(5)
+  source             String
+  version            String         @default("2025.1")
+  assumptions        String
+  sdgNumbers         Int[]          @default([])
+  active             Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  impactRecords      ImpactRecord[]
+}
+
+model SDG {
+  number            Int           @id
+  title             String
+  shortDesc         String
+  simpleExplanation String
+  whyItMatters      String
+  globalChallenges  String[]      @default([])
+  realWorldProblems String[]      @default([])
+  individualActions String[]      @default([])
+  communityActions  String[]      @default([])
+  relatedGoals      Int[]         @default([])
+  color             String
+  activityLinks     ActivitySDG[]
+}
+
+model ActivitySDG {
+  id         String   @id @default(cuid())
+  activityId String
+  sdgNumber  Int
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  sdg        SDG      @relation(fields: [sdgNumber], references: [number], onDelete: Cascade)
+
+  @@unique([activityId, sdgNumber])
+  @@index([sdgNumber])
+}
+
+model Challenge {
+  id           String                 @id @default(cuid())
+  communityId  String?
+  title        String
+  description  String
+  category     String
+  targetCount  Int
+  metricType   String                 @default("activities")
+  startDate    DateTime               @default(now())
+  endDate      DateTime
+  rewardPoints Int                    @default(50)
+  isDemo       Boolean                @default(false)
+  createdAt    DateTime               @default(now())
+  community    Community?             @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  participants ChallengeParticipant[]
+}
+
+model ChallengeParticipant {
+  id          String    @id @default(cuid())
+  challengeId String
+  userId      String
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
+  joinedAt    DateTime  @default(now())
+  completedAt DateTime?
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+}
+
+model Badge {
+  id               String      @id @default(cuid())
+  key              String      @unique
+  name             String
+  description      String
+  icon             String
+  requirementType  String
+  requirementValue Int
+  createdAt        DateTime    @default(now())
+  userBadges       UserBadge[]
+}
+
+model UserBadge {
+  id       String   @id @default(cuid())
+  userId   String
+  badgeId  String
+  earnedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge    Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+}
+
+model EcoPointTransaction {
+  id         String    @id @default(cuid())
+  userId     String
+  activityId String?
+  points     Int
+  reason     String
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activity   Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
+
+model WeeklyReport {
+  id          String     @id @default(cuid())
+  communityId String?
+  userId      String?
+  periodStart DateTime
+  periodEnd   DateTime
+  title       String
+  summary     String
+  highlights  Json
+  isEstimate  Boolean    @default(true)
+  isDemo      Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

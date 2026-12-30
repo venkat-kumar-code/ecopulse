@@ -1,0 +1,17 @@
+{
+  "name": "EcoPulse",
+  "short_name": "EcoPulse",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f3",
+  "theme_color": "#123d30",
+  "description": "Small Actions. Massive Impact. A community-powered sustainability platform.",
+  "icons": [
+    {
+      "src": "/icons/ecopulse-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
