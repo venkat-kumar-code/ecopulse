@@ -398,9 +398,7 @@ const INTEREST_OPTIONS = [
 export function OnboardingPage() {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
-  const [country, setCountry] = useState(user?.country || '');
   const [region, setRegion] = useState(user?.region || '');
-  const [city, setCity] = useState(user?.city || '');
   const [interests, setInterests] = useState<string[]>(user?.interests || []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -421,9 +419,7 @@ export function OnboardingPage() {
           ...(skip
             ? {}
             : {
-                country: country || null,
-                region: region || null,
-                city: city || null,
+                region: region.trim() || null,
                 interests,
               }),
           onboarding_done: true,
@@ -438,7 +434,7 @@ export function OnboardingPage() {
       }
 
       await api.patch('/users/me', {
-        ...(skip ? {} : { country: country || null, region: region || null, city: city || null, interests }),
+        ...(skip ? {} : { region: region.trim() || null, interests }),
         onboardingDone: true,
       });
       await refreshUser();
@@ -446,7 +442,7 @@ export function OnboardingPage() {
     } catch (err) {
       setError(
         err instanceof Error && isSupabaseConfigured
-          ? `Could not save to Supabase: ${err.message}. Make sure you ran supabase/migrations/20261230_initial_ecopulse.sql in the Supabase SQL Editor.`
+          ? `Could not save to Supabase: ${err.message}.`
           : getApiErrorMessage(err)
       );
     } finally {
@@ -463,26 +459,23 @@ export function OnboardingPage() {
           </span>
           <div>
             <h1 className="text-xl font-extrabold text-[#123D30]">Personalize your EcoPulse space</h1>
-            <p className="text-xs text-[#68776D]">All fields are optional — you can update them anytime in Settings.</p>
+            <p className="text-xs text-[#68776D]">
+              Pick your interests — you can add or update your location anytime in Settings.
+            </p>
           </div>
         </div>
 
         {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="block text-xs font-semibold text-[#17251E]">
-            Country
-            <input value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1 w-full rounded-xl border border-[#D4DFD4] px-3 py-2 text-sm min-h-[44px]" />
-          </label>
-          <label className="block text-xs font-semibold text-[#17251E]">
-            State / Region
-            <input value={region} onChange={(e) => setRegion(e.target.value)} className="mt-1 w-full rounded-xl border border-[#D4DFD4] px-3 py-2 text-sm min-h-[44px]" />
-          </label>
-          <label className="block text-xs font-semibold text-[#17251E]">
-            City
-            <input value={city} onChange={(e) => setCity(e.target.value)} className="mt-1 w-full rounded-xl border border-[#D4DFD4] px-3 py-2 text-sm min-h-[44px]" />
-          </label>
-        </div>
+        <label className="block text-xs font-semibold text-[#17251E]">
+          State / Region (optional)
+          <input
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+            placeholder="e.g. California or Andhra Pradesh"
+            className="mt-1 w-full rounded-xl border border-[#D4DFD4] px-3 py-2 text-sm min-h-[44px]"
+          />
+        </label>
 
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-[#17251E]">Sustainability interests</span>
