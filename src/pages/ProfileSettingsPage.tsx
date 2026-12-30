@@ -12,7 +12,6 @@ import {
 import { AchievementFanOut, type FanBadge } from '../components/nature/AchievementFanOut';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { syncAndLoadUserBadges } from '../lib/achievements';
 import { api, getApiErrorMessage } from '../services/api';
 
 interface EarnedBadge {
@@ -46,9 +45,9 @@ export function ProfileSettingsPage({ tab = 'profile' }: { tab?: 'profile' | 'se
   const [error, setError] = useState('');
   const fanBadges: FanBadge[] = isDemoMode
     ? [
-        { id: 'demo-first-ripple', name: 'First Ripple', description: 'Logged your first sustainable action and started a wave of change.', earnedAt: new Date(Date.now() - 2 * 86400000).toISOString() },
-        { id: 'demo-green-commute', name: 'Green Commuter', description: 'Chose a lower-impact way to travel and helped make your community greener.', earnedAt: new Date(Date.now() - 86400000).toISOString() },
-      ]
+      { id: 'demo-first-ripple', name: 'First Ripple', description: 'Logged your first sustainable action and started a wave of change.', earnedAt: new Date(Date.now() - 2 * 86400000).toISOString() },
+      { id: 'demo-green-commute', name: 'Green Commuter', description: 'Chose a lower-impact way to travel and helped make your community greener.', earnedAt: new Date(Date.now() - 86400000).toISOString() },
+    ]
     : badges.map(({ id, earnedAt, badge }) => ({ id, name: badge.name, description: badge.description, earnedAt }));
 
   useEffect(() => {
@@ -64,12 +63,8 @@ export function ProfileSettingsPage({ tab = 'profile' }: { tab?: 'profile' | 'se
       setNotifyDailyAction(user.notifyDailyAction);
       setNotifyWeeklyReport(user.notifyWeeklyReport);
     }
-    if (!isDemoMode && isSupabaseConfigured && user) {
-      syncAndLoadUserBadges(user.id)
-        .then(({ badges: synced }) => setBadges(synced))
-        .catch(() => {});
-    } else if (!isDemoMode && !isSupabaseConfigured) {
-      api.get<EarnedBadge[]>('/users/me/badges').then((r) => setBadges(r.data)).catch(() => {});
+    if (!isDemoMode && !isSupabaseConfigured) {
+      api.get<EarnedBadge[]>('/users/me/badges').then((r) => setBadges(r.data)).catch(() => { });
     }
   }, [user, isDemoMode]);
 
@@ -211,9 +206,19 @@ export function ProfileSettingsPage({ tab = 'profile' }: { tab?: 'profile' | 'se
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {fanBadges.map((badge) => (
-                  <div key={badge.id} className="p-3 rounded-xl bg-[#F7F8F3] border border-[#E5EAE2]">
-                    <div className="text-sm font-bold text-[#123D30]">{badge.name}</div>
-                    <div className="text-xs text-[#68776D]">{badge.description}</div>
+                  <div key={badge.id} className="p-3.5 rounded-xl bg-[#E8F5EC]/70 border border-[#B9D9A8] flex items-start gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#25834D] text-white grid place-items-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#123D30]">{badge.name}</div>
+                      <div className="text-xs text-[#5C6E63]">{badge.description}</div>
+                      {badge.earnedAt && (
+                        <div className="text-[10px] font-semibold text-[#25834D] mt-1">
+                          Earned {new Date(badge.earnedAt).toLocaleDateString()}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

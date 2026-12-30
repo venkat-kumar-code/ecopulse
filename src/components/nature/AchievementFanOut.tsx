@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Award, Check, X } from 'lucide-react';
 
@@ -29,9 +29,13 @@ function BotanicalBadge({ index, locked = false }: { index: number; locked?: boo
 }
 
 export function AchievementFanOut({ name, badges }: { name: string; badges: FanBadge[] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(badges.length > 0);
   const [selected, setSelected] = useState<FanBadge | null>(null);
   const prefersReducedMotion = useReducedMotion() ?? false;
+
+  useEffect(() => {
+    if (badges.length > 0) setOpen(true);
+  }, [badges.length]);
   const earned = badges.slice(0, 6);
   const locked = badges.length < 6 ? 6 - badges.length : 0;
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() || 'EP';
