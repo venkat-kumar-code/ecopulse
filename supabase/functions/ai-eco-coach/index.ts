@@ -295,7 +295,7 @@ Message: ${message}`;
 
     for (const model of MODELS) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      const timeout = setTimeout(() => controller.abort(), 16000);
 
       try {
         const geminiRes = await fetch(
@@ -392,10 +392,12 @@ Message: ${message}`;
         console.error(`[ai-eco-coach] ${model} failed (${geminiRes.status}):`, safeReason);
 
         lastStatus = geminiRes.status;
-        if (geminiRes.status === 429) {
-          // Don't break — try the next model which has its own free-tier quota
+        if (geminiRes.status === 429 || geminiRes.status === 503) {
+          // Don't break — try the next model which has separate capacity/quota
           sawRateLimit = true;
-          lastError = 'AI is busy right now due to free-tier limits. Please wait a minute and try again.';
+          lastError = geminiRes.status === 503
+            ? 'AI servers are temporarily busy right now. Please try again in a few seconds.'
+            : 'AI is busy right now due to free-tier limits. Please wait a minute and try again.';
           continue;
         }
         if (geminiRes.status === 401 || geminiRes.status === 403) {
@@ -411,7 +413,8 @@ Message: ${message}`;
         clearTimeout(timeout);
         if (err instanceof DOMException && err.name === 'AbortError') {
           lastStatus = 504;
-          lastError = 'AI request timed out. Please try again.';
+          sawRateLimit = true;
+          lastError = 'AI request timed out while Google servers are busy. Please try again.';
         } else {
           lastStatus = 502;
           lastError = 'Could not reach the Gemini API. Please try again.';
