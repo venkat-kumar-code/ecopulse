@@ -10,7 +10,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 const MAX_MESSAGE_CHARS = 500;
 const MAX_BODY_BYTES = 16384;
 const MAX_REQS_PER_MINUTE = 4;
