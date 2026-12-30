@@ -32,3 +32,6 @@ reference-*.png
 tree dot.jpeg
 tree dot code
 
+
+.vercel
+.env*

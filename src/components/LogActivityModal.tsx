@@ -3,6 +3,7 @@ import { Check, Sparkles, X } from 'lucide-react';
 import { CLIENT_FACTORS } from '../data/sdgs';
 import { api, getApiErrorMessage } from '../services/api';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { syncAndLoadUserBadges } from '../lib/achievements';
 import { useAuth } from '../context/AuthContext';
 
 interface LogActivityModalProps {
@@ -222,8 +223,18 @@ export function LogActivityModal({ open, onClose, onLogged }: LogActivityModalPr
           });
         }
 
+        let badgeNote = '';
+        try {
+          const { newlyUnlocked } = await syncAndLoadUserBadges(user.id);
+          if (newlyUnlocked.length > 0) {
+            badgeNote = ` Unlocked badge: ${newlyUnlocked.join(', ')}!`;
+          }
+        } catch {
+          // Badge sync failure should never block saving an activity
+        }
+
         await refreshUser();
-        onLogged(`Saved to Supabase! +${pts} EcoPoints earned.`);
+        onLogged(`Saved to Supabase! +${pts} EcoPoints earned.${badgeNote}`);
         setNaturalText('');
         setPreview(null);
         onClose();
